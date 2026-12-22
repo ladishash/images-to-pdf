@@ -1,0 +1,5 @@
+# Made by src/build.ps1
+ImagesToPdf.exe
+src/app.ico
+
+*.tmp
