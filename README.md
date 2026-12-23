@@ -27,7 +27,7 @@ Drop images into the window, paste them with Ctrl+V, or use the **+** button. Dr
 
 1. Drop the PDF into the window. Each page becomes a card.
 2. Drop photos between the pages. A red line shows where they'll go. You can also move, rotate or remove pages.
-3. Click **Convert to PDF** and choose a name. Picking the original's name replaces it, after asking.
+3. Click **Convert to PDF** and choose a name. Picking the original's name replaces it, after asking. If some of its pages can't be copied, or another app changed it in the meantime, the original is kept and the new PDF is saved next to it.
 
 The existing pages are copied, not turned into pictures, so their text stays selectable.
 

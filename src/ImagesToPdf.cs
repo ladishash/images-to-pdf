@@ -18,13 +18,14 @@ using WI = System.Windows.Media.Imaging;
 
 [assembly: System.Reflection.AssemblyTitle("Images to PDF")]
 [assembly: System.Reflection.AssemblyProduct("Images to PDF")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
 
 class ImgItem
 {
     public string Path;
     public int Rot;   // extra rotation chosen by the user: 0, 90, 180, 270
     public int Page;  // 0 for an image, otherwise the page of the PDF in Path
+    public long Stamp;   // Util.Stamp of the PDF when its pages were added
     public ImgItem(string p) { Path = p; }
     public ImgItem(string p, int r) { Path = p; Rot = r; }
     public ImgItem(string p, int r, int page) { Path = p; Rot = r; Page = page; }
@@ -362,6 +363,13 @@ static class Util
         }
     }
 
+    // Changes whenever the file does. 0 when it can't be read.
+    public static long Stamp(string path)
+    {
+        try { FileInfo f = new FileInfo(path); return f.LastWriteTimeUtc.Ticks ^ (f.Length << 20); }
+        catch (Exception) { return 0; }
+    }
+
     public static string UniquePath(string dir, string name)
     {
         string baseName = Path.GetFileNameWithoutExtension(name);
@@ -555,16 +563,20 @@ static class PdfBuilder
         try
         {
             int pages;
+            bool lost;
             using (FileStream fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
-                pages = WritePages(fs, files, o, src, match, failed, tick, cancelled);
+                pages = WritePages(fs, files, o, src, match, failed, tick, cancelled, out lost);
             if (pages == 0) { File.Delete(tmp); return null; }
-            if (exact != null) { PutInPlace(tmp, exact); return exact; }
-            for (int tries = 0; ; tries++)
-            {
-                string path = Util.UniquePath(dir, name);
-                try { File.Move(tmp, path); return path; }
-                catch (IOException) { if (tries >= 20 || !File.Exists(path)) throw; }   // another run just took that name
-            }
+            if (exact == null) return MoveToFree(tmp, dir, name);
+            string why = !File.Exists(exact) ? null
+                : lost ? "some of the PDF pages could not be fully copied"
+                : files.Any(f => f.Stamp != 0 && f.Path.Equals(exact, StringComparison.OrdinalIgnoreCase) && f.Stamp != Util.Stamp(exact)) ? "it changed after you added it"
+                : null;
+            if (why == null) { PutInPlace(tmp, exact); return exact; }
+            // Replacing it could lose pages, so the old file stays and the new one goes next to it
+            string made = MoveToFree(tmp, dir, Path.GetFileName(exact));
+            failed.Add(new FailInfo(exact, "not replaced, because " + why + ". The new PDF is \"" + Path.GetFileName(made) + "\""));
+            return made;
         }
         catch
         {
@@ -573,21 +585,33 @@ static class PdfBuilder
         }
     }
 
-    // Moves the finished file over an existing one. The old file stays intact if anything goes wrong.
+    static string MoveToFree(string tmp, string dir, string name)
+    {
+        for (int tries = 0; ; tries++)
+        {
+            string path = Util.UniquePath(dir, name);
+            try { File.Move(tmp, path); return path; }
+            catch (IOException) { if (tries >= 20 || !File.Exists(path)) throw; }   // another run just took that name
+        }
+    }
+
+    // Moves the finished file over an existing one. The old file is kept under another name until that worked,
+    // because Windows can fail halfway through a swap.
     static void PutInPlace(string tmp, string target)
     {
         if (!File.Exists(target)) { File.Move(tmp, target); return; }
+        string old = target + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".old";
         try
         {
-            try { File.Replace(tmp, target, null); }
+            try { File.Replace(tmp, target, old); }
             catch (Exception ex)
             {
+                PutBack(old, target);
                 if (ex is UnauthorizedAccessException || IsInUse(ex) || !File.Exists(tmp) || !File.Exists(target)) throw;
-                string old = target + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".old";   // drives that can't swap files in one step
-                File.Move(target, old);
-                try { File.Move(tmp, target); } catch { File.Move(old, target); throw; }
-                File.Delete(old);
+                File.Move(target, old);   // drives that can't swap files in one step
+                try { File.Move(tmp, target); } catch { PutBack(old, target); throw; }
             }
+            try { File.Delete(old); } catch (Exception) { }   // the new PDF is in place: a leftover copy is no reason to fail
         }
         catch (IOException ex)
         {
@@ -596,10 +620,18 @@ static class PdfBuilder
         }
     }
 
+    static void PutBack(string old, string target)
+    {
+        if (File.Exists(target) || !File.Exists(old)) return;
+        try { File.Move(old, target); }
+        catch (Exception) { throw new IOException("The PDF could not be replaced. Your original is safe, but is now called \"" + Path.GetFileName(old) + "\"."); }
+    }
+
     static bool IsInUse(Exception ex) { int c = ex.HResult & 0xFFFF; return ex is IOException && (c == 32 || c == 33 || c == 1175); }
 
-    static int WritePages(Stream ms, IList<ImgItem> files, Opts o, Sources src, double[] match, List<FailInfo> failed, Action<int> tick, Func<bool> cancelled)
+    static int WritePages(Stream ms, IList<ImgItem> files, Opts o, Sources src, double[] match, List<FailInfo> failed, Action<int> tick, Func<bool> cancelled, out bool lost)
     {
+        lost = false;   // set when pages or parts of an existing PDF are missing from the result
         List<long> offsets = new List<long>();
         List<int> pageIds = new List<int>();
         int next = 3;   // 1 is the catalog and 2 the page list; both are written last
@@ -612,7 +644,7 @@ static class PdfBuilder
         {
             if (files[i].Page == 0) continue;
             PdfSource s = src.Get(files[i], failed);
-            if (s == null) continue;
+            if (s == null) { lost = true; continue; }
             PdfCopier c = copiers.FirstOrDefault(x => x.Source == s);
             if (c == null) copiers.Add(c = new PdfCopier(s, alloc));
             ids[i] = alloc();
@@ -683,7 +715,9 @@ static class PdfBuilder
         foreach (PdfCopier c in copiers)
         {
             c.Flush(ms, begin);
-            if (c.Damaged) failed.Add(new FailInfo(c.Source.FilePath, "some parts of this PDF are damaged and could not be copied"));
+            if (!c.Damaged) continue;
+            lost = true;
+            failed.Add(new FailInfo(c.Source.FilePath, "some parts of this PDF are damaged and could not be copied"));
         }
         if (info == " /Info null") info = "";
 
@@ -2174,11 +2208,13 @@ class MainForm : Form
         foreach (string p in paths)
         {
             int pages = 0;
+            long stamp = 0;
             if (Util.IsPdf(p))
             {
                 Cursor.Current = Cursors.WaitCursor;
                 try
                 {
+                    stamp = Util.Stamp(p);
                     PdfSource pdf = PdfSource.Open(p);
                     pages = pdf.Pages.Count;
                     notes.Add(pages + (pages == 1 ? " page" : " pages") + " from " + Path.GetFileName(p));
@@ -2191,7 +2227,7 @@ class MainForm : Form
             else if (!Util.IsImage(p)) { skipped++; continue; }
             for (int k = pages == 0 ? 0 : 1; k <= pages; k++)
             {
-                ImgItem it = new ImgItem(p, 0, k);
+                ImgItem it = new ImgItem(p, 0, k) { Stamp = stamp };
                 if (have.Contains(it.Key)) twice++; else ForgetThumb(it.Key);   // the file may have changed since it was last shown
                 fresh.Add(it);
             }
@@ -2638,7 +2674,7 @@ class MainForm : Form
 
     void StartConvert(Opts o, string saveAs)
     {
-        List<ImgItem> snapshot = items.Select(x => new ImgItem(x.Path, x.Rot, x.Page)).ToList();
+        List<ImgItem> snapshot = items.Select(x => new ImgItem(x.Path, x.Rot, x.Page) { Stamp = x.Stamp }).ToList();
         lastConvert = snapshot.Where(x => x.Page == 0).Select(x => x.Path).ToList();
         status.ForeColor = Theme.Grey; status.Text = "Starting...";
         SetBusy(true);
