@@ -1,6 +1,6 @@
 # Images to PDF
 
-A small Windows app that turns photos and screenshots into PDFs, and adds photos to a PDF you already have. It's a single file, you don't have to install anything, and it works completely offline.
+This small Windows app turns photos and screenshots into PDFs. You can also use it to add photos to a PDF you already have. It's one file, you don't have to install it, and it works completely offline.
 
 ![A PDF's pages shown as cards, with two photos placed after the first page](docs/add-to-pdf.png)
 
@@ -9,27 +9,27 @@ A small Windows app that turns photos and screenshots into PDFs, and adds photos
 You need Windows 10 or 11.
 
 1. Download **ImagesToPdf.exe** from the [latest release](https://github.com/ladishash/images-to-pdf/releases/latest) and put it in a folder you'll keep.
-2. Open it. To get it in the right-click menu too, click **Add to right-click menu**.
+2. Open it. If you want it in the right-click menu too, click **Add to right-click menu**.
 
-Windows may warn about an unknown publisher, because the app isn't code-signed.
+The app isn't code-signed, so Windows may warn you about an unknown publisher.
 
-To update, close the app and replace the file. To uninstall, click **Remove from right-click menu**, then delete the file and the folder `%APPDATA%\ImagesToPdf`.
+When there's a new version, close the app and replace the file. To get rid of it, click **Remove from right-click menu**, then delete the file and the folder `%APPDATA%\ImagesToPdf`.
 
 ## Use
 
 ### Turn images into a PDF
 
-Drop images into the window, paste them with Ctrl+V, or use the **+** button. Drag the cards into order and click **Convert to PDF**. You get one PDF per image, or a single one with **Merge all images in one PDF file**.
+Drop your images into the window, paste them with Ctrl+V, or add them with the **+** button. Drag the cards into the order you want and click **Convert to PDF**. You get one PDF per image. If you'd rather have them all in one file, tick **Merge all images in one PDF file**.
 
 ![Five photos in the window, ready to become one PDF](docs/images.png)
 
 ### Add photos to a PDF
 
-1. Drop the PDF into the window. Each page becomes a card.
-2. Drop photos between the pages. A red line shows where they'll go. You can also move, rotate or remove pages.
-3. Click **Convert to PDF** and choose a name. Picking the original's name replaces it, after asking. If some of its pages can't be copied, or another app changed it in the meantime, the original is kept and the new PDF is saved next to it.
+1. Drop the PDF into the window. Every page shows up as a card.
+2. Drop your photos between the pages. A red line shows where they'll land. You can move, rotate or remove pages here too.
+3. Click **Convert to PDF** and choose a name. If you pick the original's name, the app asks first and then replaces it. If it can't copy some of the pages, or another app changed the PDF in the meantime, it keeps the original and saves the new PDF next to it.
 
-The existing pages are copied, not turned into pictures, so their text stays selectable.
+Your existing pages are copied as they are and not turned into pictures, so you can still select the text.
 
 ### From the right-click menu
 
@@ -39,15 +39,15 @@ The existing pages are copied, not turned into pictures, so their text stays sel
 | Images > Merge into one PDF | One PDF with all of them |
 | A PDF > Add photos to this PDF | The app opens with its pages loaded |
 
-On Windows 11 these are under **Show more options** (or Shift + right-click).
+On Windows 11 you'll find these under **Show more options** (or Shift + right-click).
 
 ### More
 
-The mini drop box is a small square that stays on top of other windows. Drop images on it to convert them right away, or right-click it for its options.
+There's a mini drop box, a small square that stays on top of your other windows. Drop images on it and they're converted right away. Right-click it for the options.
 
-If your phone scans arrive in a folder, for example in Google Drive, set it as the scan folder and the app offers to add the new ones.
+If your phone scans end up in a folder, like one in Google Drive, set that as the scan folder. The app then offers to add the new ones.
 
-You can also set the page size, orientation and margins.
+You can also change the page size, orientation and margins.
 
 | Key | What it does |
 |---|---|
@@ -58,26 +58,28 @@ You can also set the page size, orientation and margins.
 
 ## Quality and privacy
 
-- JPEG photos go into the PDF unchanged, without being compressed again. Extra information such as the GPS location is left out.
-- PNG screenshots are stored exactly, pixel for pixel. Photos saved as PNG are stored as high-quality JPEG, because the PDF would be several times bigger otherwise.
-- The app never goes online. Its settings are in `%APPDATA%\ImagesToPdf`, along with a list of the files it has converted, so it can tell which scans are new.
+JPEG photos go into the PDF as they are, so they don't lose quality from being compressed again. Extra information like the GPS location is left out.
+
+PNG screenshots are kept exactly, pixel for pixel. If a photo is saved as PNG, the app stores it as a high-quality JPEG, because the PDF would be several times bigger otherwise.
+
+The app never goes online. It keeps its settings in `%APPDATA%\ImagesToPdf`, together with a list of the files it has converted. That's how it knows which scans are new.
 
 ## Known limits
 
-- Protected (encrypted) PDFs can't be added, even some that open without a password.
-- Adding photos to a signed PDF makes a copy that no longer counts as signed. The app warns you first.
-- With several PDFs in the list, only the first one's bookmarks and form fields are kept.
-- HEIC, WebP and AVIF images only work if Windows has the codec for them, and haven't been tested.
+- You can't add protected (encrypted) PDFs, and that includes some that open without a password.
+- If you add photos to a signed PDF, the copy no longer counts as signed. The app warns you first.
+- If you have several PDFs in the list, only the first one keeps its bookmarks and form fields.
+- HEIC, WebP and AVIF images only work if Windows has the codec for them. They haven't been tested.
 
 ## Build it yourself
 
-No Visual Studio needed: it uses the C# compiler that comes with Windows. In PowerShell:
+You don't need Visual Studio, because it uses the C# compiler that comes with Windows. Run this in PowerShell:
 
 ```
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-This makes `ImagesToPdf.exe` in the main folder.
+You'll find `ImagesToPdf.exe` in the main folder.
 
 ## License
 
