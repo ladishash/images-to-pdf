@@ -1,6 +1,6 @@
 # Images to PDF
 
-A small Windows app that turns photos and screenshots into PDFs, and adds photos to a PDF you already have. It's one file with nothing to install, and it works completely offline.
+A small Windows app that turns photos and screenshots into PDFs, and adds photos to a PDF you already have. It's a single file, you don't have to install anything, and it works completely offline.
 
 ![A PDF's pages shown as cards, with two photos placed after the first page](docs/add-to-pdf.png)
 
@@ -43,9 +43,11 @@ On Windows 11 these are under **Show more options** (or Shift + right-click).
 
 ### More
 
-- **Mini drop box:** a small square that stays on top of other windows. Drop images on it to convert them right away. Right-click it for its options.
-- **Scan folder:** pick the folder your phone scans arrive in, for example a Google Drive folder, and the app offers to add the new ones.
-- **Page options:** page size, orientation and margins.
+The mini drop box is a small square that stays on top of other windows. Drop images on it to convert them right away, or right-click it for its options.
+
+If your phone scans arrive in a folder, for example in Google Drive, set it as the scan folder and the app offers to add the new ones.
+
+You can also set the page size, orientation and margins.
 
 | Key | What it does |
 |---|---|
@@ -58,7 +60,7 @@ On Windows 11 these are under **Show more options** (or Shift + right-click).
 
 - JPEG photos go into the PDF unchanged, without being compressed again. Extra information such as the GPS location is left out.
 - PNG screenshots are stored exactly, pixel for pixel. Photos saved as PNG are stored as high-quality JPEG, because the PDF would be several times bigger otherwise.
-- The app never goes online. In `%APPDATA%\ImagesToPdf` it keeps its settings and a list of the files it has converted, so it can tell which scans are new.
+- The app never goes online. Its settings are in `%APPDATA%\ImagesToPdf`, along with a list of the files it has converted, so it can tell which scans are new.
 
 ## Known limits
 
